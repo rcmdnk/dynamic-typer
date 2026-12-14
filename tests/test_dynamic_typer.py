@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from typing import Annotated
 
@@ -17,6 +18,21 @@ from dynamic_typer.dynamic_typer import (
     make_cmd_func,
     set_args,
 )
+
+
+def _help_row(
+    name: str, type_pattern: str, help_text: str, suffix: str, text: str
+) -> bool:
+    """Find an argument row in --help output.
+
+    The type notation differs between typer versions (e.g. INTEGER vs <int>),
+    and older versions add "[default: None]" to required arguments.
+    """
+    pattern = (
+        rf'{re.escape(name)}\s+(?:{type_pattern})\s+{re.escape(help_text)}'
+        rf'(?: \[default: None\])? {re.escape(suffix)}'
+    )
+    return re.search(pattern, text) is not None
 
 
 def test_get_conf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -183,11 +199,11 @@ def test_dynamic_typer_no_defualt() -> None:
 
     result = runner.invoke(app)
     assert result.exit_code == 2
-    assert "Missing argument 'X'." in result.stdout
+    assert "missing argument 'x'." in result.output.lower()
 
     result = runner.invoke(app, ['--help'])
     assert result.exit_code == 0
-    assert 'x      TEXT  Set x. [default: None] [required]' in result.stdout
+    assert _help_row('x', 'TEXT|<str>', 'Set x.', '[required]', result.stdout)
 
 
 def test_dynamic_typer_default() -> None:
@@ -201,7 +217,9 @@ def test_dynamic_typer_default() -> None:
 
     result = runner.invoke(app, ['--help'])
     assert result.exit_code == 0
-    assert 'x      [X]  Set x. [default: 3]' in result.stdout
+    assert _help_row(
+        'x', r'\[X\]|<int>', 'Set x.', '[default: 3]', result.stdout
+    )
 
 
 def test_dynamic_typer_type() -> None:
@@ -215,7 +233,9 @@ def test_dynamic_typer_type() -> None:
 
     result = runner.invoke(app, ['--help'])
     assert result.exit_code == 0
-    assert 'x      INTEGER  Set x. [default: None] [required]' in result.stdout
+    assert _help_row(
+        'x', 'INTEGER|<int>', 'Set x.', '[required]', result.stdout
+    )
 
 
 def test_dynamic_typer_default_type() -> None:
@@ -229,7 +249,9 @@ def test_dynamic_typer_default_type() -> None:
 
     result = runner.invoke(app, ['--help'])
     assert result.exit_code == 0
-    assert 'x      [X]  Set x. [default: 3]' in result.stdout
+    assert _help_row(
+        'x', r'\[X\]|<int>', 'Set x.', '[default: 3]', result.stdout
+    )
 
 
 def test_dynamic_typer_pre_defined() -> None:
@@ -243,7 +265,6 @@ def test_dynamic_typer_pre_defined() -> None:
 
     result = runner.invoke(app, ['--help'])
     assert result.exit_code == 0
-    assert (
-        'x      INTEGER  help for x [default: None] [required]'
-        in result.stdout
+    assert _help_row(
+        'x', 'INTEGER|<int>', 'help for x', '[required]', result.stdout
     )

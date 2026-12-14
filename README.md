@@ -74,7 +74,7 @@ if the original argument does not have these inforamtion.
 ```bash
 $ python greet.py greet1 --help
 
- Usage: greet.py greet1 [OPTIONS] [NAME]
+Usage: greet.py greet1 [OPTIONS] [NAME]
 
 ╭─ Arguments ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │   name      [NAME]  help for name [default: World]                                                                        │
@@ -87,7 +87,7 @@ $ python greet.py greet1 --help
 
 $ python greet.py greet2 --help
 
- Usage: greet.py greet2 [OPTIONS] [NAME]
+Usage: greet.py greet2 [OPTIONS] [NAME]
 
 ╭─ Arguments ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │   name      [NAME]  help for name [default: Bob]                                                                          │

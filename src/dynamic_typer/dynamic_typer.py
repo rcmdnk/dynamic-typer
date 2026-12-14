@@ -3,14 +3,17 @@ from __future__ import annotations
 import inspect
 import sys
 from dataclasses import dataclass
-from functools import partial
 from pathlib import Path
-from typing import Annotated, Any, Callable, cast
+from typing import TYPE_CHECKING, Annotated, Any, Callable, cast
 
 import typer
+import typer.core
+import typer.models
 from conf_finder import CONF_TYPE, EXT, ConfFinder
-from typer.models import ArgumentInfo, CommandFunctionType, OptionInfo
 from typing_extensions import _AnnotatedAlias
+
+if TYPE_CHECKING:
+    from typer.models import ArgumentInfo, CommandFunctionType, OptionInfo
 
 
 @dataclass
@@ -28,7 +31,7 @@ class TyperArg:
 
     """
 
-    type: type | None = None
+    type: Any = None
     info: OptionInfo | ArgumentInfo | None = None
     default: Any = inspect.Parameter.empty
 
@@ -98,7 +101,9 @@ def set_args(
     func.__annotations__.update(
         {name: Annotated[arg.type, arg.info] for name, arg in args.items()}
     )
-    func.__defaults__ = tuple(arg.default for arg in args.values())
+    func.__defaults__ = tuple(  # ty: ignore[missing-attribute]
+        arg.default for arg in args.values()
+    )
     return func
 
 
@@ -163,13 +168,13 @@ class DynamicTyper(typer.Typer):
         self.conf: dict[str, Any] = {}
         if use_conf or conf_file:
             self.conf = get_conf(
-                app_name=cast(str, self.info.name),
+                app_name=cast('str', self.info.name),
                 conf_file=conf_file,
                 conf_ext=conf_ext,
                 conf_type=conf_type,
             )
 
-    def command(
+    def command(  # ty: ignore[incompatible-method-override]
         self,
         name: str | None = None,
         *,
@@ -187,17 +192,14 @@ class DynamicTyper(typer.Typer):
         args: dict[str, TyperArg] | None = None,
     ) -> Callable[[CommandFunctionType], CommandFunctionType]:
         args = self.args if args is None else {**self.args, **args}
+        super_command = super().command
 
-        def wrapper(
-            func: CommandFunctionType,
-            name: str | None,
-            command: CommandFunctionType,
-        ) -> CommandFunctionType:
-            name = name or func.__name__
-            func = make_cmd_func(func, name, args, self.conf)
+        def decorator(func: CommandFunctionType) -> CommandFunctionType:
+            cmd_name = name or func.__name__  # ty: ignore[missing-attribute]
+            cmd_func = make_cmd_func(func, cmd_name, args, self.conf)
 
-            decorator = command(
-                name=name,
+            super_command(
+                name=cmd_name,
                 cls=cls,
                 context_settings=context_settings,
                 help=help,
@@ -209,19 +211,8 @@ class DynamicTyper(typer.Typer):
                 hidden=hidden,
                 deprecated=deprecated,
                 rich_help_panel=rich_help_panel,
-            )
-            decorator(func)
+            )(cmd_func)
 
-            return func
+            return cmd_func
 
-        return cast(
-            Callable[[CommandFunctionType], CommandFunctionType],
-            partial(
-                wrapper,
-                name=name,
-                command=cast(
-                    Callable[[CommandFunctionType], CommandFunctionType],
-                    super().command,
-                ),
-            ),
-        )
+        return decorator
