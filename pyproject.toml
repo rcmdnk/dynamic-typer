@@ -4,7 +4,7 @@ version = "0.1.1"
 description = ""
 authors = [ { name = "rcmdnk", email = "rcmdnk@gmail.com" } ]
 readme = "README.md"
-license = "apache-2.0"
+license = "Apache-2.0"
 keywords = ["typer", "cli", "command-line", "dynamic", "arguments", "options", "python", "automation", "tools", "reusable"]
 classifiers = ["Development Status :: 4 - Beta", "Intended Audience :: Developers", "License :: OSI Approved :: Apache Software License", "Programming Language :: Python", "Programming Language :: Python :: 3", "Programming Language :: Python :: 3.9", "Programming Language :: Python :: 3.10", "Programming Language :: Python :: 3.11", "Programming Language :: Python :: 3.11", "Programming Language :: Python :: 3.12", "Programming Language :: Python :: 3.13", "Topic :: Software Development :: Libraries", "Topic :: Software Development :: Build Tools", "Topic :: Utilities"]
 requires-python = ">=3.9,<4"
